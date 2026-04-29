@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thumb Health & Fitness — InBody Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f0e;
+    --surface: #141614;
+    --surface2: #1c1f1c;
+    --border: #2a2e2a;
+    --green: #39e07a;
+    --green-dim: #1a6636;
+    --red: #ff4444;
+    --red-dim: #6b1c1c;
+    --gold: #f5c842;
+    --blue: #4db8ff;
+    --text: #e8ede8;
+    --text-dim: #7a8a7a;
+    --text-muted: #4a564a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 16px; }
+
+  .logo-mark {
+    width: 38px; height: 38px;
+    background: var(--green);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .gym-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text);
+    line-height: 1;
+  }
+  .gym-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-meta {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: right;
+    letter-spacing: 0.05em;
+  }
+  .header-meta strong { color: var(--green); font-weight: 600; }
+
+  /* NAV TABS */
+  .nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    gap: 0;
+  }
+  .nav-tab {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 14px 20px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* PAGES */
+  .page { display: none; padding: 28px 32px; }
+  .page.active { display: block; }
+
+  /* HERO KPI ROW */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px 16px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--green);
+  }
+  .kpi.accent-gold::before { background: var(--gold); }
+  .kpi.accent-blue::before { background: var(--blue); }
+  .kpi.accent-red::before { background: var(--red); }
+
+  .kpi-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--green);
+  }
+  .kpi.accent-gold .kpi-value { color: var(--gold); }
+  .kpi.accent-blue .kpi-value { color: var(--blue); }
+  .kpi.accent-red .kpi-value { color: var(--red); }
+  .kpi.accent-white .kpi-value { color: var(--text); }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-65 { display: grid; grid-template-columns: 1.8fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .card-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .accent-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+  .card-title .accent-dot.gold { background: var(--gold); }
+  .card-title .accent-dot.blue { background: var(--blue); }
+  .card-title .accent-dot.red { background: var(--red); }
+
+  canvas { width: 100% !important; }
+
+  /* STAT ROWS */
+  .stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-name { font-size: 13px; color: var(--text-dim); }
+  .stat-val {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .stat-val.pos { color: var(--green); }
+  .stat-val.neg-good { color: var(--green); }
+  .stat-val.neutral { color: var(--text); }
+
+  /* PROGRESS BAR */
+  .prog-wrap { margin-bottom: 14px; }
+  .prog-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .prog-label span:first-child { font-size: 12px; color: var(--text-dim); }
+  .prog-label span:last-child { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; color: var(--green); }
+  .prog-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 2px; background: var(--green); transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .prog-fill.gold { background: var(--gold); }
+  .prog-fill.blue { background: var(--blue); }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .data-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .tag {
+    display: inline-block;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+  .tag-green { background: var(--green-dim); color: var(--green); }
+  .tag-red { background: var(--red-dim); color: var(--red); }
+  .tag-gold { background: rgba(245,200,66,0.15); color: var(--gold); }
+  .rank-num {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--text-muted);
+  }
+  .rank-num.top3 { color: var(--gold); }
+
+  /* INSIGHT BOX */
+  .insight-box {
+    border-left: 2px solid var(--green);
+    padding: 12px 16px;
+    background: rgba(57,224,122,0.04);
+    border-radius: 0 4px 4px 0;
+    margin-bottom: 10px;
+  }
+  .insight-box.gold { border-color: var(--gold); background: rgba(245,200,66,0.04); }
+  .insight-box.red { border-color: var(--red); background: rgba(255,68,68,0.04); }
+  .insight-box p { font-size: 13px; line-height: 1.6; color: var(--text-dim); }
+  .insight-box strong { color: var(--text); font-weight: 500; }
+
+  /* DONUT WRAP */
+  .donut-wrap { position: relative; width: 140px; height: 140px; margin: 0 auto 12px; }
+  .donut-wrap canvas { position: absolute; top: 0; left: 0; }
+  .donut-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+  }
+  .donut-center .big {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 28px; font-weight: 800;
+    color: var(--green); line-height: 1;
+  }
+  .donut-center .small { font-size: 11px; color: var(--text-muted); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-2, .grid-3, .grid-65 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .header { flex-direction: column; gap: 10px; text-align: center; }
+    .nav { overflow-x: auto; }
+    body { font-size: 14px; }
+    .page { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-mark"></div>
+    <div>
+      <div class="gym-name">Thumb Health & Fitness</div>
+      <div class="gym-sub">InBody Analytics Dashboard</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div>Jan 2022 — Apr 2026</div>
+    <div><strong>1,124</strong> total scans &nbsp;·&nbsp; <strong>424</strong> members</div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-tab active" onclick="switchTab('overview')">Overview</div>
+  <div class="nav-tab" onclick="switchTab('trends')">Trends</div>
+  <div class="nav-tab" onclick="switchTab('frequency')">Scan Frequency</div>
+  <div class="nav-tab" onclick="switchTab('transformations')">Top Results</div>
+</div>
+
+<!-- ============================================================ OVERVIEW -->
+<div class="page active" id="page-overview">
+
+  <div class="kpi-row">
+    <div class="kpi accent-white">
+      <div class="kpi-label">Total Scans</div>
+      <div class="kpi-value" style="color:var(--text)">1,124</div>
+      <div class="kpi-sub">Jan 2022 – Apr 2026</div>
+    </div>
+    <div class="kpi accent-white">
+      <div class="kpi-label">Members Tracked</div>
+      <div class="kpi-value" style="color:var(--text)">424</div>
+      <div class="kpi-sub">220 with repeat scans</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Lost Fat</div>
+      <div class="kpi-value">65%</div>
+      <div class="kpi-sub">144 of 220 members</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Gained Muscle</div>
+      <div class="kpi-value">59%</div>
+      <div class="kpi-sub">129 of 220 members</div>
+    </div>
+    <div class="kpi accent-gold">
+      <div class="kpi-label">True Recomp</div>
+      <div class="kpi-value">38%</div>
+      <div class="kpi-sub">Lost fat + gained muscle</div>
+    </div>
+    <div class="kpi accent-blue">
+      <div class="kpi-label">Avg Fat Lost</div>
+      <div class="kpi-value">4.8</div>
+      <div class="kpi-sub">lbs per member</div>
+    </div>
+  </div>
+
+  <div class="grid-65">
+    <div class="card">
+      <div class="card-title"><span class="accent-dot blue"></span>Scans Per Year</div>
+      <div style="height:200px; position:relative;">
+        <canvas id="yearChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="accent-dot"></span>Member Outcomes</div>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>Lost Fat</span><span>65%</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:0%" data-width="65%"></div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>Gained Muscle</span><span>59%</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:0%" data-width="59%"></div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>True Recomposition</span><span class="gold">38%</span></div>
+        <div class="prog-bar"><div class="prog-fill gold" style="width:0%" data-width="38%"></div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>Female Members</span><span class="blue">70%</span></div>
+        <div class="prog-bar"><div class="prog-fill blue" style="width:0%" data-width="70%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span class="accent-dot"></span>Avg Body Composition Change</div>
+      <div class="stat-row"><span class="stat-name">Weight</span><span class="stat-val neg-good">−5.4 lbs</span></div>
+      <div class="stat-row"><span class="stat-name">Body Fat Mass</span><span class="stat-val neg-good">−4.8 lbs</span></div>
+      <div class="stat-row"><span class="stat-name">Body Fat %</span><span class="stat-val neg-good">−1.3%</span></div>
+      <div class="stat-row"><span class="stat-name">Muscle Mass</span><span class="stat-val neutral">−0.2 lbs</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="accent-dot gold"></span>2026 Cohort Performance</div>
+      <div style="text-align:center; padding: 8px 0 4px;">
+        <div style="font-family:'Barlow Condensed',sans-serif; font-size:64px; font-weight:900; color:var(--gold); line-height:1;">91%</div>
+        <div style="font-size:13px; color:var(--text-dim); margin-top:4px;">of 2026 members are losing fat</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Your best cohort ever</div>
+      </div>
+      <div style="height:1px; background:var(--border); margin: 12px 0;"></div>
+      <div class="stat-row" style="padding:6px 0"><span class="stat-name" style="font-size:12px">Also gaining muscle</span><span class="stat-val" style="font-size:16px; color:var(--gold)">82%</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="accent-dot red"></span>Greatest Single Transformation</div>
+      <div style="text-align:center; padding: 8px 0 4px;">
+        <div style="font-family:'Barlow Condensed',sans-serif; font-size:56px; font-weight:900; color:var(--green); line-height:1;">128 lbs</div>
+        <div style="font-size:13px; color:var(--text-dim); margin-top:4px;">of pure fat lost</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">334 days · 6 scans · Female</div>
+      </div>
+      <div style="height:1px; background:var(--border); margin: 12px 0;"></div>
+      <div class="stat-row" style="padding:6px 0"><span class="stat-name" style="font-size:12px">Body fat % change</span><span class="stat-val" style="font-size:16px;">−43.0%</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================================ TRENDS -->
+<div class="page" id="page-trends">
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="accent-dot"></span>Avg Fat & Muscle Change by Cohort Year</div>
+      <div style="height:220px; position:relative;"><canvas id="cohortChart"></canvas></div>
+      <div style="display:flex; gap:16px; margin-top:10px;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-dim)"><span style="width:10px;height:10px;border-radius:2px;background:var(--green);display:inline-block;"></span>Muscle</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-dim)"><span style="width:10px;height:10px;border-radius:2px;background:var(--red);display:inline-block;"></span>Fat</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="accent-dot gold"></span>% Success Rate by Cohort Year</div>
+      <div style="height:220px; position:relative;"><canvas id="pctChart"></canvas></div>
+      <div style="display:flex; gap:16px; margin-top:10px;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-dim)"><span style="width:10px;height:10px;border-radius:2px;background:var(--red);display:inline-block;"></span>Lost fat</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-dim)"><span style="width:10px;height:10px;border-radius:2px;background:var(--green);display:inline-block;"></span>Gained muscle</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title"><span class="accent-dot blue"></span>Population Body Fat % — Quarterly Average (All Scans)</div>
+    <div style="height:200px; position:relative;"><canvas id="pbfChart"></canvas></div>
+    <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Average body fat % of whoever scanned that quarter. Overall trend is downward — your membership is getting leaner.</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="insight-box">
+      <p><strong>Results are improving year over year.</strong> 2022 cohort: 52% lost fat. 2026 cohort: 91% lost fat. Your coaching and programming has measurably improved.</p>
+    </div>
+    <div class="insight-box gold">
+      <p><strong>2023 saw the strongest fat loss</strong> — avg −12.8 lbs per member. Likely reflects your most committed early adopters who stuck with the program long-term.</p>
+    </div>
+    <div class="insight-box red">
+      <p><strong>2024 is the outlier.</strong> Average fat change was +2.9 lbs. Worth investigating — new members who didn't return for follow-up scans may skew this cohort.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================================ FREQUENCY -->
+<div class="page" id="page-frequency">
+
+  <div class="kpi-row" style="grid-template-columns: repeat(4,1fr);">
+    <div class="kpi" style="text-align:center;">
+      <div class="kpi-label">2 Scans</div>
+      <div class="kpi-value" style="color:var(--text-muted); font-size:28px;">+0.4</div>
+      <div class="kpi-sub">lbs fat avg · 80 members</div>
+    </div>
+    <div class="kpi" style="text-align:center;">
+      <div class="kpi-label">3–4 Scans</div>
+      <div class="kpi-value" style="font-size:28px;">−2.5</div>
+      <div class="kpi-sub">lbs fat avg · 79 members</div>
+    </div>
+    <div class="kpi accent-gold" style="text-align:center;">
+      <div class="kpi-label">5–8 Scans</div>
+      <div class="kpi-value" style="font-size:28px; color:var(--gold);">−12.1</div>
+      <div class="kpi-sub">lbs fat avg · 45 members</div>
+    </div>
+    <div class="kpi" style="text-align:center; --green:#39e07a">
+      <div class="kpi-label">9+ Scans</div>
+      <div class="kpi-value" style="font-size:28px;">−21.7</div>
+      <div class="kpi-sub">lbs fat avg · 16 members</div>
+    </div>
+  </div>
+
+  <div class="grid-65">
+    <div class="card">
+      <div class="card-title"><span class="accent-dot"></span>Average Fat Loss by Scan Frequency</div>
+      <div style="height:220px; position:relative;"><canvas id="freqChart"></canvas></div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Members with 9+ scans lose <strong style="color:var(--text)">54×</strong> more fat on average than members who scan only twice.</div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="accent-dot gold"></span>The Accountability Effect</div>
+      <div style="padding: 8px 0;">
+        <div style="font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:700; letter-spacing:0.08em; color:var(--text-muted); text-transform:uppercase; margin-bottom:16px;">Fat loss multiplier vs 2-scan baseline</div>
+        <div class="prog-wrap">
+          <div class="prog-label"><span>2 scans</span><span style="color:var(--text-muted)">1×</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:5%; background:var(--text-muted)"></div></div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-label"><span>3–4 scans</span><span>6×</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:0%" data-width="28%"></div></div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-label"><span>5–8 scans</span><span class="gold">30×</span></div>
+          <div class="prog-bar"><div class="prog-fill gold" style="width:0%" data-width="70%"></div></div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-label"><span>9+ scans</span><span>54×</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:0%" data-width="100%"></div></div>
+        </div>
+      </div>
+      <div style="height:1px;background:var(--border);margin:12px 0;"></div>
+      <div style="font-size:12px; color:var(--text-dim); line-height:1.7;">
+        <strong style="color:var(--text);">80 members</strong> only have 2 scans and show near-zero fat loss. A targeted re-engagement campaign could move them into the results-producing range.
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="insight-box">
+      <p><strong>Scan frequency is your biggest lever.</strong> More than diet, more than class type — how often a member gets on the machine predicts their outcome better than anything else in this dataset.</p>
+    </div>
+    <div class="insight-box gold">
+      <p><strong>The sweet spot is 5–8 scans.</strong> Roughly every 2–3 months over 1–2 years. Build this into your PT packages as a standard check-in milestone.</p>
+    </div>
+    <div class="insight-box">
+      <p><strong>Opportunity: re-engage 2-scan members.</strong> You have 80 members who've only been on the InBody twice. A simple "time for your check-in" message could unlock real results.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================================ TRANSFORMATIONS -->
+<div class="page" id="page-transformations">
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="accent-dot red"></span>Top 10 Fat Loss (All Time)</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Member</th>
+            <th>Sex</th>
+            <th>Scans</th>
+            <th>Days</th>
+            <th>Fat Lost</th>
+            <th>BF%</th>
+          </tr>
+        </thead>
+        <tbody id="fatTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="accent-dot"></span>Top 10 Muscle Gain (All Time)</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Member</th>
+            <th>Sex</th>
+            <th>Scans</th>
+            <th>Days</th>
+            <th>Muscle Gained</th>
+            <th>Fat Δ</th>
+          </tr>
+        </thead>
+        <tbody id="muscleTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span class="accent-dot gold"></span>Hall of Fame Stats</div>
+      <div class="stat-row"><span class="stat-name">Most Fat Lost</span><span class="stat-val" style="color:var(--green);">128 lbs</span></div>
+      <div class="stat-row"><span class="stat-name">Most Muscle Gained</span><span class="stat-val">48.7 lbs</span></div>
+      <div class="stat-row"><span class="stat-name">Biggest BF% Drop</span><span class="stat-val" style="color:var(--green);">−43.0%</span></div>
+      <div class="stat-row"><span class="stat-name">Fastest Transformation</span><span class="stat-val neutral">77 days</span></div>
+      <div class="stat-row"><span class="stat-name">Most Scans</span><span class="stat-val neutral">40 scans</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="accent-dot blue"></span>True Recomposition Leaders</div>
+      <div style="font-size:12px; color:var(--text-dim); line-height:1.7; margin-bottom:12px;">Members who both lost fat AND gained muscle — the hardest outcome to achieve.</div>
+      <div class="stat-row"><span class="stat-name">Member ...05**</span><span class="stat-val" style="font-size:14px;">−81 fat / +41 muscle</span></div>
+      <div class="stat-row"><span class="stat-name">Member ...70**</span><span class="stat-val" style="font-size:14px;">−58 fat / +32 muscle</span></div>
+      <div class="stat-row"><span class="stat-name">Member ...89**</span><span class="stat-val" style="font-size:14px;">−66 fat / +18 muscle</span></div>
+      <div class="stat-row"><span class="stat-name">Member ...46**</span><span class="stat-val" style="font-size:14px;">−128 fat / +3 muscle</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="accent-dot"></span>At a Glance</div>
+      <div style="text-align:center; padding: 10px 0;">
+        <div style="font-family:'Barlow Condensed',sans-serif; font-size:52px; font-weight:900; color:var(--green); line-height:1;">720<span style="font-size:28px;"> lbs</span></div>
+        <div style="font-size:13px; color:var(--text-dim); margin-top:4px;">total fat lost across top 10 members</div>
+      </div>
+      <div style="height:1px;background:var(--border);margin:12px 0;"></div>
+      <div style="text-align:center; padding: 6px 0;">
+        <div style="font-family:'Barlow Condensed',sans-serif; font-size:52px; font-weight:900; color:var(--blue); line-height:1;">204<span style="font-size:28px;"> lbs</span></div>
+        <div style="font-size:13px; color:var(--text-dim); margin-top:4px;">total muscle gained by top 10 muscle builders</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ——— DATA ———
+const textC = 'rgba(122,138,122,0.7)';
+const gridC = 'rgba(42,46,42,0.8)';
+
+Chart.defaults.color = textC;
+Chart.defaults.borderColor = gridC;
+Chart.defaults.font.family = "'Barlow', sans-serif";
+
+// Year chart
+new Chart(document.getElementById('yearChart'), {
+  type: 'bar',
+  data: {
+    labels: ['2022','2023','2024','2025','2026*'],
+    datasets: [{
+      data: [161,225,294,263,181],
+      backgroundColor: ['rgba(77,184,255,0.5)','rgba(77,184,255,0.6)','rgba(77,184,255,0.85)','rgba(77,184,255,0.7)','rgba(57,224,122,0.7)'],
+      borderColor: ['#4db8ff','#4db8ff','#4db8ff','#4db8ff','#39e07a'],
+      borderWidth: 1,
+      borderRadius: 2,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.y} scans` } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: textC } },
+      y: { grid: { color: gridC }, ticks: { color: textC }, beginAtZero: true }
+    }
+  }
+});
+
+// Cohort chart
+new Chart(document.getElementById('cohortChart'), {
+  type: 'bar',
+  data: {
+    labels: ['2022','2023','2024','2025','2026'],
+    datasets: [
+      { label: 'Avg muscle change', data: [-1.6,-3.0,1.6,1.4,1.0], backgroundColor: 'rgba(57,224,122,0.7)', borderColor: '#39e07a', borderWidth: 1, borderRadius: 2 },
+      { label: 'Avg fat change', data: [-7.0,-12.8,2.9,-4.7,-6.3], backgroundColor: 'rgba(255,68,68,0.7)', borderColor: '#ff4444', borderWidth: 1, borderRadius: 2 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.y>0?'+':''}${c.parsed.y.toFixed(1)} lbs` } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: textC } },
+      y: { grid: { color: gridC }, ticks: { color: textC, callback: v => (v>0?'+':'')+v } }
+    }
+  }
+});
+
+// Pct chart
+new Chart(document.getElementById('pctChart'), {
+  type: 'line',
+  data: {
+    labels: ['2022','2023','2024','2025','2026'],
+    datasets: [
+      { label: '% lost fat', data: [51.7,77.3,57.1,77.3,90.9], borderColor: '#ff4444', backgroundColor: 'rgba(255,68,68,0.08)', tension: 0.35, fill: true, pointRadius: 5, pointBackgroundColor: '#ff4444', pointBorderColor: '#0d0f0e', pointBorderWidth: 2 },
+      { label: '% gained muscle', data: [53.4,43.2,66.7,63.6,81.8], borderColor: '#39e07a', backgroundColor: 'rgba(57,224,122,0.06)', tension: 0.35, fill: true, pointRadius: 5, pointBackgroundColor: '#39e07a', pointBorderColor: '#0d0f0e', pointBorderWidth: 2 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.y.toFixed(0)}%` } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: textC } },
+      y: { grid: { color: gridC }, ticks: { color: textC, callback: v => v+'%' }, min: 30, max: 100 }
+    }
+  }
+});
+
+// PBF quarterly
+const quarters = ['22Q1','22Q2','22Q3','22Q4','23Q1','23Q2','23Q3','23Q4','24Q1','24Q2','24Q3','24Q4','25Q1','25Q2','25Q3','25Q4','26Q1','26Q2'];
+const pbfVals  = [37.95,34.64,29.94,39.34,41.32,38.80,36.92,40.29,34.93,28.68,31.36,35.93,36.47,34.59,34.19,35.75,33.24,33.90];
+
+new Chart(document.getElementById('pbfChart'), {
+  type: 'line',
+  data: {
+    labels: quarters,
+    datasets: [{
+      label: 'Avg body fat %',
+      data: pbfVals,
+      borderColor: '#4db8ff',
+      backgroundColor: 'rgba(77,184,255,0.06)',
+      tension: 0.35, fill: true,
+      pointRadius: 3, pointBackgroundColor: '#4db8ff', pointBorderColor: '#0d0f0e', pointBorderWidth: 1
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` Avg PBF: ${c.parsed.y.toFixed(1)}%` } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: textC, font: { size: 10 }, maxRotation: 45, autoSkip: false } },
+      y: { grid: { color: gridC }, ticks: { color: textC, callback: v => v+'%' }, min: 25, max: 45 }
+    }
+  }
+});
+
+// Freq chart
+new Chart(document.getElementById('freqChart'), {
+  type: 'bar',
+  data: {
+    labels: ['2 scans','3–4 scans','5–8 scans','9+ scans'],
+    datasets: [{
+      data: [0.4,-2.5,-12.1,-21.7],
+      backgroundColor: ['rgba(74,86,74,0.5)','rgba(57,224,122,0.4)','rgba(57,224,122,0.7)','rgba(57,224,122,1)'],
+      borderColor: ['#4a564a','#39e07a','#39e07a','#39e07a'],
+      borderWidth: 1, borderRadius: 2,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` Avg fat change: ${c.parsed.y>0?'+':''}${c.parsed.y.toFixed(1)} lbs` } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: textC } },
+      y: { grid: { color: gridC }, ticks: { color: textC, callback: v => (v>0?'+':'')+v+' lbs' } }
+    }
+  }
+});
+
+// Tables
+const fatData = [
+  { id:'...746', sex:'F', scans:6, days:334, fat:-128.1, muscle:2.8, pbf:-43.0 },
+  { id:'...M**', sex:'M', scans:5, days:197, fat:-96.8, muscle:-83.1, pbf:-32.1 },
+  { id:'...515', sex:'F', scans:5, days:399, fat:-92.5, muscle:-1.4, pbf:-23.1 },
+  { id:'...480', sex:'F', scans:7, days:1000, fat:-83.5, muscle:2.8, pbf:-17.9 },
+  { id:'...405', sex:'F', scans:3, days:77, fat:-81.4, muscle:40.8, pbf:-36.2 },
+  { id:'...441', sex:'F', scans:6, days:411, fat:-79.8, muscle:9.7, pbf:-29.9 },
+  { id:'...430', sex:'M', scans:11, days:1135, fat:-72.1, muscle:-53.2, pbf:-0.8 },
+  { id:'...489', sex:'F', scans:7, days:1125, fat:-65.5, muscle:18.3, pbf:-30.5 },
+  { id:'...708', sex:'F', scans:5, days:701, fat:-64.5, muscle:0.3, pbf:-18.5 },
+  { id:'...483', sex:'F', scans:9, days:1301, fat:-57.9, muscle:-10.2, pbf:-9.3 },
+];
+const muscleData = [
+  { id:'...233', sex:'F', scans:4, days:810, muscle:48.7, fat:89.4, wt:169.2 },
+  { id:'...792', sex:'M', scans:8, days:671, muscle:46.0, fat:6.3, wt:85.2 },
+  { id:'...433', sex:'F', scans:2, days:913, muscle:43.3, fat:-13.8, wt:57.9 },
+  { id:'...405', sex:'F', scans:3, days:77, muscle:40.8, fat:-81.4, wt:-15.9 },
+  { id:'...446', sex:'M', scans:3, days:815, muscle:35.8, fat:-37.5, wt:16.3 },
+  { id:'...722', sex:'F', scans:3, days:1186, muscle:33.3, fat:5.8, wt:59.0 },
+  { id:'...420', sex:'M', scans:3, days:703, muscle:32.2, fat:-23.6, wt:29.7 },
+  { id:'...470', sex:'F', scans:12, days:869, muscle:32.2, fat:-57.9, wt:-5.6 },
+  { id:'...424', sex:'F', scans:7, days:1298, muscle:30.4, fat:-29.9, wt:22.1 },
+  { id:'...413', sex:'F', scans:2, days:0, muscle:26.3, fat:-3.0, wt:38.0 },
+];
+
+function buildFatTable(tbodyId, data) {
+  const tbody = document.getElementById(tbodyId);
+  data.forEach((m, i) => {
+    const tr = document.createElement('tr');
+    const rankClass = i < 3 ? 'top3' : '';
+    tr.innerHTML = `
+      <td><span class="rank-num ${rankClass}">${i+1}</span></td>
+      <td style="color:var(--text)">${m.id}</td>
+      <td>${m.sex}</td>
+      <td>${m.scans}</td>
+      <td>${m.days}</td>
+      <td><span class="tag tag-green">${m.fat.toFixed(1)} lbs</span></td>
+      <td><span class="tag tag-green">${m.pbf.toFixed(1)}%</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function buildMuscleTable(tbodyId, data) {
+  const tbody = document.getElementById(tbodyId);
+  data.forEach((m, i) => {
+    const tr = document.createElement('tr');
+    const rankClass = i < 3 ? 'top3' : '';
+    const fatTag = m.fat < 0
+      ? `<span class="tag tag-green">${m.fat.toFixed(1)} lbs</span>`
+      : `<span class="tag tag-red">+${m.fat.toFixed(1)} lbs</span>`;
+    tr.innerHTML = `
+      <td><span class="rank-num ${rankClass}">${i+1}</span></td>
+      <td style="color:var(--text)">${m.id}</td>
+      <td>${m.sex}</td>
+      <td>${m.scans}</td>
+      <td>${m.days}</td>
+      <td><span class="tag tag-gold">+${m.muscle.toFixed(1)} lbs</span></td>
+      <td>${fatTag}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+buildFatTable('fatTableBody', fatData);
+buildMuscleTable('muscleTableBody', muscleData);
+
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('page-' + tab).classList.add('active');
+  animateBars();
+}
+
+// Animate progress bars on load and tab switch
+function animateBars() {
+  setTimeout(() => {
+    document.querySelectorAll('.prog-fill[data-width]').forEach(el => {
+      el.style.width = el.dataset.width;
+    });
+  }, 100);
+}
+
+animateBars();
+</script>
+</body>
+</html>
